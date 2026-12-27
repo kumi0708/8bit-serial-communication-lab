@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>トリカエ — 渡すと、同時に、もらう</title>
+<meta name="description" content="朝の島にフクロウ、夜の島にニワトリ。押すと5V、離すと0V。通信ケーブルに0と1を送って2羽を取り替える、同期式シリアル通信のドット絵ゲームとラボ。">
+<meta property="og:title" content="トリカエ"><meta property="og:description" content="渡すと、同時に、もらう。通信ケーブルで2羽を取り替えるドット絵ゲーム。"><meta property="og:image" content="https://kumi0708.github.io/8bit-serial-communication-lab/images/hero.png"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#1a1440">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'><path fill='%231a1440' d='M2 1h6v1h1v6H8v1H2V8H1V2h1z'/><path fill='%23ff6a4d' d='M2 2h3v6H2z'/><path fill='%234fe0c0' d='M5 2h3v6H5z'/><path fill='%23fff' d='M3 3h1v1H3zM6 3h1v1H6z'/><path fill='%23ffd54a' d='M4 5h2v1H4z'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><a class="brand" href="#/">トリカエ</a><nav><a id="nplay" href="#/">遊ぶ</a><a id="nbirds" href="#/birds">図鑑</a><a id="nlab" href="#/lab">ラボ</a></nav><span class="gap"></span><button id="home" hidden></button><button id="sound"></button><button id="lang"></button><a class="gh" href="https://github.com/kumi0708/8bit-serial-communication-lab">GitHub</a></header>
+<main id="game"><canvas id="screen" aria-label="game"></canvas>
+<div id="title"><h1 id="logo" aria-label="トリカエ"></h1><p id="tag"></p><p id="lead"></p><button id="go" class="go"></button><div id="stages"></div></div>
+<p id="hint" role="status" hidden></p>
+<div id="result" role="dialog" aria-labelledby="rt" hidden></div></main>
+<main id="page" hidden></main>
+<script type="module" src="js/app.mjs"></script>
+</body>
+</html>

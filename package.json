@@ -1,0 +1,6 @@
+{
+  "name": "8bit-serial-communication-lab",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test test/*.mjs" }
+}

@@ -1,0 +1,33 @@
+// 図鑑。手でクロックを刻む交換機と、256羽の一覧
+import { canvas, rect, tiny, INK, CORAL, MINT, GOLD, CREAM, paint, pick, noise } from './pix.mjs'; import { bird, shade, put } from './birds.mjs'; import { land, layout } from './scene.mjs'; import { nameOf, genome } from './genome.mjs'; import { clock, bitAt, bits } from './link.mjs'; import * as store from './dexdata.mjs'; import * as audio from './audio.mjs'; import { L, lang } from './i18n.mjs';
+const st = { a: 178, b: 108, n: 0, cut: false, pop: 0, t: 0, a0: 178, b0: 108, fly: null }; let root, live = false, back = null, raf = 0; const $ = q => root.querySelector(q), W = 360, H = 150, CW = 34, CH = 41;
+export const debug = { st, tick, set: (a, b) => { Object.assign(st, { a, b, a0: a, b0: b, n: 0 }); sync(); } };
+const TRAIT = () => [[L('体', 'body'), [L('まんまる', 'round'), L('立つ', 'upright'), L('横長', 'long'), L('足長', 'tall')]], [L('色', 'color'), [L('白', 'white'), L('黄', 'yellow'), L('桃', 'pink'), L('朱', 'red'), L('青', 'blue'), L('緑', 'green'), L('茶', 'brown'), L('黒', 'black')]], [L('かんむり', 'crest'), [L('なし', 'no'), L('あり', 'yes')]], [L('くちばし', 'bill'), [L('短い', 'short'), L('長い', 'long')]], [L('目', 'eyes'), [L('小さい', 'small'), L('大きい', 'big')]]];
+/** 1クロックだけ進める。ケーブルが抜けていると、受信端子は1を読む */
+function tick() { if (st.n >= 8) { st.n = 0; st.a0 = st.a; st.b0 = st.b; } const oa = st.a >> 7, ob = st.b >> 7;[st.a, st.b] = clock(st.a, st.b, st.cut ? 1 : oa, st.cut ? 1 : ob); st.n++; st.pop = 8; st.fly = { oa, ob, t: 0 }; audio.play('clock', ob); if (st.n === 8) audio.play('all'); store.add([st.a, st.b]); sync(); }
+function draw() {
+  const g = $('#ring').getContext('2d'); st.t++; st.pop = Math.max(0, st.pop - 1); g.imageSmoothingEnabled = false; if (!back) { const Q = { ...layout(180, H), gy: 118, lane: 150, h: H }; back = [land('farm', 1, 180, Q, 1), land('forest', 1, 180, Q, -1)]; } g.drawImage(back[0], 0, 0); g.drawImage(back[1], 180, 0); rect(g, 179, 0, 2, H, INK);
+  for (const q of [0, 1]) { const v = q ? st.b : st.a, x = q ? 270 : 90, o = { dir: q ? -1 : 1, up: st.n === 8 && st.t % 30 < 15, sing: st.pop > 3 }, y = 119 - Math.round(Math.sin(st.pop / 8 * Math.PI) * 6); put(g, bird(v, .92, o), x, y); if (st.pop > 4) { g.globalAlpha = .85; put(g, shade(v, .92, '#ffffff', o), x, y); g.globalAlpha = 1; } }
+  if (st.fly && st.fly.t < 1) { st.fly.t += .09; const t = st.fly.t; for (const [v, d, y, c] of [[st.fly.oa, 1, 30, 24], [st.fly.ob, -1, 48, 32]]) { const x = 180 + d * (t - .5) * 150; if (v) put(g, bird(c, .24, { dir: d, up: true }), x, y); rect(g, x - 4, y + 3, 9, 11, INK); tiny(g, v, x - 2, y + 4, d > 0 ? CORAL : MINT, 2); } }
+}
+const loop = () => { if (!live) return; raf = requestAnimationFrame(loop); draw(); };
+function sync() {
+  for (const q of ['a', 'b']) { const v = st[q]; root.querySelectorAll(`[data-r=${q}] button`).forEach((b, i) => { const on = bitAt(v, i), mine = i < 8 - st.n % 8 && st.n !== 8 || st.n === 0; b.textContent = on; b.setAttribute('aria-pressed', !!on); b.className = (mine === (q === 'a')) ? 'co' : 'mi'; }); $(`#v${q}`).textContent = v; $(`#n${q}`).textContent = nameOf(v, lang); }
+  $('#count').textContent = `${st.n % 8 || (st.n ? 8 : 0)} / 8`; $('#tick').textContent = L('1クロック', '1 clock'); $('#cut').setAttribute('aria-pressed', st.cut); $('#cut').textContent = st.cut ? L('ケーブルをつなぐ', 'Plug the cable in') : L('ケーブルを抜く', 'Unplug the cable');
+  const g = genome(st.a), T = TRAIT(), val = [g.body, g.color, g.crest, g.beak, g.eye], b = bits(st.a), cut = [[0, 2], [2, 5], [5, 6], [6, 7], [7, 8]]; $('#traits').innerHTML = T.map(([k, list], i) => `<div><b>${b.slice(...cut[i])}</b><span>${k}</span><em>${list[val[i]]}</em></div>`).join(''); grid();
+}
+function grid() {
+  const c = $('#all'), cols = innerWidth < 720 ? 8 : 16, rows = 256 / cols; if (c.width !== cols * CW) { c.width = cols * CW; c.height = rows * CH; } const g = c.getContext('2d'); g.fillStyle = '#fff4dc'; g.fillRect(0, 0, c.width, c.height);
+  for (let v = 0; v < 256; v++) { const x = v % cols * CW, y = (v / cols | 0) * CH, k = store.has(v), me = v === st.a || v === st.b; rect(g, x, y, CW - 1, CH - 1, v === st.a ? '#ff9c80' : v === st.b ? '#8cecd4' : k ? '#d8ecd8' : '#eadcc4'); put(g, k ? bird(v, .25) : shade(v, .25, '#cbb8a4'), x + 16, y + CH - 3); if (k || me) tiny(g, v, x + 2, y + 2, '#4c3c70'); }
+  $('#got').textContent = `${store.count()} / 256`;
+}
+export function show(el) {
+  root = el; live = true; const row = q => `<div class="reg" data-r="${q}"><h3><span id="n${q}"></span><output id="v${q}"></output></h3><div>${'<button></button>'.repeat(8)}</div></div>`;
+  el.innerHTML = `<section class="ring"><h1>${L('8回で、入れ替わる', 'Eight clocks to trade')}</h1><p>${L('クロックを1回刻むと、左右の8ビットが1つずつずれて、端の1ビットが相手へ移る。数が変わるたびに、鳥も描き直される。', 'Each clock shifts both rows by one bit, and the bit at the end crosses over. Every time the number changes, the bird is redrawn.')}</p><canvas id="ring" width="${W}" height="${H}"></canvas><div class="regs">${row('a')}${row('b')}</div><div class="row mid"><button id="tick" class="go"></button><output id="count"></output><button id="cut"></button><button id="dice">${L('ほかの2羽', 'Two other birds')}</button></div></section>
+  <section><h2>${L('8ビットの、読みかた', 'How to read the 8 bits')}</h2><div id="traits"></div></section><section><h2>${L('トリ図鑑', 'All the birds')} <output id="got"></output></h2><p>${L('1バイトで表せる鳥は256羽。交換の途中に一瞬だけ現れた鳥も、読みちがえて届いた鳥も、ここに残る。見つけた鳥は、押すと左の島に来る。', 'One byte can describe 256 birds. Birds that flash by mid-trade and birds that arrive by mistake are all kept here. Click one you have found to bring it to the left island.')}</p><canvas id="all" tabindex="-1" aria-label="${L('256羽の一覧', 'All 256 birds')}"></canvas></section>`;
+  store.add([st.a, st.b]); $('#tick').onclick = () => { audio.unlock(); tick(); }; $('#cut').onclick = () => { audio.unlock(); st.cut = !st.cut; if (st.cut) audio.play('unplug'); sync(); }; $('#dice').onclick = () => { const r = () => Math.random() * 256 | 0; debug.set(r(), r()); store.add([st.a, st.b]); sync(); st.pop = 8; };
+  for (const q of ['a', 'b']) root.querySelectorAll(`[data-r=${q}] button`).forEach((b, i) => { b.onclick = () => { st[q] ^= 128 >> i; st[q + '0'] = st[q]; st.n = 0; st.pop = 5; store.add([st[q]]); sync(); }; b.setAttribute('aria-label', `${q.toUpperCase()} ${7 - i}`); });
+  $('#all').onclick = e => { const c = e.currentTarget, r = c.getBoundingClientRect(), cols = c.width / CW, v = Math.floor((e.clientX - r.left) / r.width * cols) + Math.floor((e.clientY - r.top) / r.height * (256 / cols)) * cols; if (!store.has(v)) return; st.a = st.a0 = v; st.n = 0; st.pop = 8; sync(); $('.ring').scrollIntoView({ block: 'start' }); };
+  sync(); cancelAnimationFrame(raf); loop();
+}
+export const hide = () => { live = false; };
